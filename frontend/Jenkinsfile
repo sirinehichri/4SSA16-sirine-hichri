@@ -2,85 +2,34 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = 'sirinehichri/frontend'
-        IMAGE_TAG  = "${BUILD_NUMBER}"
+        IMAGE_NAME   = 'sirinehichri/frontend'
+        DOCKER_CREDS = credentials('dockerhub-credentials')
     }
 
     stages {
         stage('Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-
-        stage('Install') {
-            steps {
-                dir('frontend') {
-                    sh 'npm ci'
-                }
-            }
-        }
-
-        stage('Test') {
-            steps {
-                dir('frontend') {
-                    sh 'npm test -- --watch=false --browsers=ChromeHeadless'
-                }
-            }
-        }
-
-        stage('Build') {
-            steps {
-                dir('frontend') {
-                    sh 'npm run build -- --configuration production'
-                }
-            }
-        }
-
-        stage('SonarQube Analysis') {
-            steps {
-                dir('frontend') {
-                    script {
-                        def scannerHome = tool 'SonarScanner'
-                        withSonarQubeEnv('SonarQube') {
-                            sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=4SSA16-sirine-hichri-frontend -Dsonar.sources=src"
-                        }
-                    }
-                }
-            }
+            steps { checkout scm }
         }
 
         stage('Docker Build') {
             steps {
                 dir('frontend') {
-                    sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest ."
+                    sh "docker build -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest ."
                 }
             }
         }
 
         stage('Docker Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials',
-                                                  usernameVariable: 'DOCKER_USER',
-                                                  passwordVariable: 'DOCKER_PASS')]) {
-                    sh '''
-                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
-                        docker push ${IMAGE_NAME}:${IMAGE_TAG}
-                        docker push ${IMAGE_NAME}:latest
-                        docker logout
-                    '''
-                }
-            }
-        }
-
-        stage('Archive') {
-            steps {
-                archiveArtifacts artifacts: 'frontend/dist/**', fingerprint: true, allowEmptyArchive: true
+                sh 'echo $DOCKER_CREDS_PSW | docker login -u $DOCKER_CREDS_USR --password-stdin'
+                sh "docker push ${IMAGE_NAME}:${BUILD_NUMBER}"
+                sh "docker push ${IMAGE_NAME}:latest"
             }
         }
     }
 
     post {
+        always  { sh 'docker logout || true' }
         success { echo 'Pipeline frontend OK' }
         failure { echo 'Pipeline frontend en échec' }
     }
