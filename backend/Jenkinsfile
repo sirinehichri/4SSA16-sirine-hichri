@@ -8,6 +8,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -22,7 +23,24 @@ pipeline {
             }
             post {
                 always {
-                    junit allowEmptyResults: true, testResults: 'backend/target/surefire-reports/*.xml'
+                    junit(
+                        allowEmptyResults: true,
+                        testResults: 'backend/target/surefire-reports/*.xml'
+                    )
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                dir('backend') {
+                    withSonarQubeEnv('SonarQube') {
+                        sh '''
+                            mvn sonar:sonar \
+                                -Dsonar.projectKey=4SSA16-sirine-hichri-backend \
+                                -Dsonar.projectName=4SSA16-sirine-hichri-backend
+                        '''
+                    }
                 }
             }
         }
@@ -30,20 +48,31 @@ pipeline {
         stage('Docker Build') {
             steps {
                 dir('backend') {
-                    sh "docker build -t ${IMAGE_NAME}:${IMAGE_TAG} -t ${IMAGE_NAME}:latest ."
+                    sh """
+                        docker build \
+                            -t ${IMAGE_NAME}:${IMAGE_TAG} \
+                            -t ${IMAGE_NAME}:latest .
+                    """
                 }
             }
         }
 
         stage('Docker Push') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials',
-                                                  usernameVariable: 'DOCKER_USER',
-                                                  passwordVariable: 'DOCKER_PASS')]) {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_PASS'
+                    )
+                ]) {
                     sh '''
-                        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+                        echo "$DOCKER_PASS" | docker login \
+                            -u "$DOCKER_USER" --password-stdin
+
                         docker push ${IMAGE_NAME}:${IMAGE_TAG}
                         docker push ${IMAGE_NAME}:latest
+
                         docker logout
                     '''
                 }
@@ -52,10 +81,12 @@ pipeline {
 
         stage('Deploy') {
             steps {
-                withCredentials([string(
-                    credentialsId: 'mysql-root-password',
-                    variable: 'MYSQL_ROOT_PASSWORD'
-                )]) {
+                withCredentials([
+                    string(
+                        credentialsId: 'mysql-root-password',
+                        variable: 'MYSQL_ROOT_PASSWORD'
+                    )
+                ]) {
                     sh '''
                         echo "Starting deployment..."
 
@@ -86,7 +117,10 @@ pipeline {
 
         stage('Archive') {
             steps {
-                archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
+                archiveArtifacts(
+                    artifacts: 'backend/target/*.jar',
+                    fingerprint: true
+                )
             }
         }
     }
@@ -95,8 +129,9 @@ pipeline {
         success {
             echo 'Pipeline backend OK'
         }
+
         failure {
-            echo 'Pipeline backend en échec'
+            echo 'Pipeline backend en echec'
         }
     }
 }
