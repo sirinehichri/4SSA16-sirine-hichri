@@ -1,4 +1,3 @@
-
 package tn.esprit.backend.controller;
 
 import lombok.AllArgsConstructor;
@@ -6,7 +5,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import tn.esprit.backend.entity.Projet;
+import tn.esprit.backend.dto.ProjetDTO;
+import tn.esprit.backend.mapper.ProjetMapper;
 import tn.esprit.backend.service.IProjetService;
 
 import java.util.List;
@@ -20,14 +20,15 @@ public class ProjetController {
     private final IProjetService projetService;
 
     @PostMapping("/add")
-    public ResponseEntity<Projet> addProjet(@RequestBody Projet projet) {
-        Projet saved = projetService.addProjet(projet);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+    public ResponseEntity<ProjetDTO> addProjet(@RequestBody ProjetDTO dto) {
+        var saved = projetService.addProjet(ProjetMapper.toEntity(dto));
+        return ResponseEntity.status(HttpStatus.CREATED).body(ProjetMapper.toDTO(saved));
     }
 
     @PutMapping("/update")
-    public ResponseEntity<Projet> updateProjet(@RequestBody Projet projet) {
-        return ResponseEntity.ok(projetService.updateProjet(projet));
+    public ResponseEntity<ProjetDTO> updateProjet(@RequestBody ProjetDTO dto) {
+        var updated = projetService.updateProjet(ProjetMapper.toEntity(dto));
+        return ResponseEntity.ok(ProjetMapper.toDTO(updated));
     }
 
     @DeleteMapping("/delete/{id}")
@@ -37,12 +38,13 @@ public class ProjetController {
     }
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<Projet> getProjetById(@PathVariable Long id) {
-        return ResponseEntity.ok(projetService.getProjetById(id));
+    public ResponseEntity<ProjetDTO> getProjetById(@PathVariable Long id) {
+        return ResponseEntity.ok(ProjetMapper.toDTO(projetService.getProjetById(id)));
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<Projet>> getAllProjets() {
-        return ResponseEntity.ok(projetService.getAllProjets());
+    public ResponseEntity<List<ProjetDTO>> getAllProjets() {
+        return ResponseEntity.ok(
+                projetService.getAllProjets().stream().map(ProjetMapper::toDTO).toList());
     }
 }
