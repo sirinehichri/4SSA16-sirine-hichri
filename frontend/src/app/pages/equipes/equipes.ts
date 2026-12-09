@@ -36,7 +36,7 @@ export class EquipesComponent implements OnInit {
 
   edit(e: Equipe) {
     this.current.set({ ...e });
-    this.selectedEntrepriseId.set(e.entreprise?.id ?? null);
+    this.selectedEntrepriseId.set(e.entrepriseId ?? null);
     this.editMode.set(true);
     this.showForm.set(true);
   }
@@ -44,7 +44,7 @@ export class EquipesComponent implements OnInit {
   save() {
     const payload: Equipe = {
       ...this.current(),
-      entreprise: this.selectedEntrepriseId() ? { id: this.selectedEntrepriseId()! } : undefined
+      entrepriseId: this.selectedEntrepriseId() ?? undefined
     };
     const obs = this.editMode()
       ? this.service.update(payload)
@@ -58,6 +58,10 @@ export class EquipesComponent implements OnInit {
   }
 
   cancel() { this.showForm.set(false); }
+
+  nomEntreprise(id?: number) {
+    return this.entreprises().find(x => x.id === id)?.nom ?? '—';
+  }
 
   update(field: keyof Equipe, value: string) {
     this.current.update(c => ({ ...c, [field]: value }));
