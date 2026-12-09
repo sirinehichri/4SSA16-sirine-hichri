@@ -78,5 +78,5 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
                 entreprise.getNom(),
                 entreprise.getAdresse()
         );
-    }
+    } 
 }
