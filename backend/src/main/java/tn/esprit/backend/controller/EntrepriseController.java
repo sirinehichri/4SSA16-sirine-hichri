@@ -6,7 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import tn.esprit.backend.entity.Entreprise;
+import tn.esprit.backend.dto.EntrepriseDTO;
 import tn.esprit.backend.service.IEntrepriseService;
 
 import java.util.List;
@@ -20,16 +20,16 @@ public class EntrepriseController {
     private final IEntrepriseService entrepriseService;
 
     @PostMapping("/add")
-    public ResponseEntity<Entreprise> addEntreprise(
-            @RequestBody Entreprise entreprise) {
+    public ResponseEntity<EntrepriseDTO> addEntreprise(
+            @RequestBody EntrepriseDTO entreprise) {
 
-        Entreprise saved = entrepriseService.addEntreprise(entreprise);
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(entrepriseService.addEntreprise(entreprise));
     }
 
     @PutMapping("/update")
-    public ResponseEntity<Entreprise> updateEntreprise(
-            @RequestBody Entreprise entreprise) {
+    public ResponseEntity<EntrepriseDTO> updateEntreprise(
+            @RequestBody EntrepriseDTO entreprise) {
 
         return ResponseEntity.ok(
                 entrepriseService.updateEntreprise(entreprise)
@@ -44,19 +44,21 @@ public class EntrepriseController {
     }
 
     @GetMapping("/get/{id}")
-    public ResponseEntity<Entreprise> getEntrepriseById(
+    public ResponseEntity<EntrepriseDTO> getEntrepriseById(
             @PathVariable Long id) {
 
-        return ResponseEntity.ok(
-                entrepriseService.getEntrepriseById(id)
-        );
+        EntrepriseDTO entreprise = entrepriseService.getEntrepriseById(id);
+
+        if (entreprise == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        return ResponseEntity.ok(entreprise);
     }
 
     @GetMapping("/all")
-    public ResponseEntity<List<Entreprise>> getAllEntreprises() {
+    public ResponseEntity<List<EntrepriseDTO>> getAllEntreprises() {
 
-        return ResponseEntity.ok(
-                entrepriseService.getAllEntreprises()
-        );
+        return ResponseEntity.ok(entrepriseService.getAllEntreprises());
     }
 }
