@@ -14,7 +14,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/projet-detaille")
 @AllArgsConstructor
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = {"http://localhost:4200", "http://192.168.33.10:4200"})
 public class ProjetDetailleController {
 
     private final IProjetDetailleService projetDetailleService;
